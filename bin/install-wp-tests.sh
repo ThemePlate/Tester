@@ -48,6 +48,9 @@ else
 	if [[ $LATEST_VERSION =~ [0-9]+\.[0-9]+\.[0] ]]; then
 		# version x.x.0 means the first release of the major version, so strip off the .0 and download version x.x
 		WP_TESTS_TAG="heads/${LATEST_VERSION%??}"
+	elif [[ $LATEST_VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
+		# version x.x (two-component, e.g. 7.0) is also a fresh major release -- use the branch
+		WP_TESTS_TAG="heads/$LATEST_VERSION"
 	else
 		WP_TESTS_TAG="tags/$LATEST_VERSION"
 	fi
