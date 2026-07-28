@@ -7,6 +7,8 @@
 namespace ThemePlate\Tester\Tests\Commands;
 
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Tester\CommandTester;
 use ThemePlate\Tester\FixCommand;
 use PHPUnit\Framework\TestCase;
@@ -21,5 +23,22 @@ class FixCommandTest extends TestCase {
 		$tester->execute( array() );
 		$this->assertIsString( ob_get_clean() );
 		$tester->assertCommandIsSuccessful();
+	}
+
+
+	public function test_uses_ruleset_basepath(): void {
+
+		$command = new class() extends FixCommand {
+			/** @return array<int, string> */
+			public function get_process_arguments( InputInterface $input ): array {
+
+				return $this->create_process_arguments( $input );
+
+			}
+		};
+		$input   = new ArrayInput( array(), $command->getDefinition() );
+
+		$this->assertNotContains( '--basepath=', $command->get_process_arguments( $input ) );
+
 	}
 }

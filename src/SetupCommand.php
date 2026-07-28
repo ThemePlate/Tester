@@ -41,24 +41,31 @@ class SetupCommand extends Command {
 
 	protected function execute( InputInterface $input, OutputInterface $output ): int {
 
-		$args = array(
-			'sh',
-			dirname( __DIR__ ) . '/bin/install-wp-tests.sh',
-			$input->getOption( 'db-name' ),
-			$input->getOption( 'db-user' ),
-			$input->getOption( 'db-pass' ),
-			$input->getOption( 'db-host' ),
-			$input->getOption( 'wp-version' ),
-			$input->getOption( 'db-creation' ),
-		);
-
-		return ( new Process( $args ) )
+		return ( new Process( $this->create_process_arguments( $input ) ) )
 			->setPty( Process::isPtySupported() )
+			->setTimeout( null )
 			->run(
 				function ( $type, $buffer ) use ( $output ): void {
 					$output->write( $buffer );
 				}
 			);
+
+	}
+
+
+	/** @return array<int, string> */
+	protected function create_process_arguments( InputInterface $input ): array {
+
+		return array(
+			'bash',
+			dirname( __DIR__ ) . '/bin/install-wp-tests.sh',
+			$input->getOption( 'db-name' ) ?? 'local',
+			$input->getOption( 'db-user' ) ?? 'root',
+			$input->getOption( 'db-pass' ) ?? 'root',
+			$input->getOption( 'db-host' ) ?? 'localhost',
+			$input->getOption( 'wp-version' ) ?? 'latest',
+			$input->getOption( 'db-creation' ) ?? 'true',
+		);
 
 	}
 

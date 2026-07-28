@@ -50,6 +50,12 @@ class TestCommand extends Command {
 		$path = $input->getArgument( 'path' );
 		$type = $input->getOption( 'type' );
 
+		if ( ! in_array( $type, array( 'default', 'unit', 'integration' ), true ) ) {
+			$output->writeln( '<error>Invalid test type: ' . $type . '</error>' );
+
+			return Command::FAILURE;
+		}
+
 		$args[] = '--testsuite';
 		$args[] = $type;
 
@@ -73,6 +79,7 @@ class TestCommand extends Command {
 
 		return ( new Process( $args ) )
 			->setPty( Process::isPtySupported() )
+			->setTimeout( null )
 			->run(
 				function ( $type, $buffer ) use ( $output ): void {
 					$output->write( $buffer );

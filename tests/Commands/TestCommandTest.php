@@ -35,4 +35,18 @@ class TestCommandTest extends TestCase {
 			$tester->assertCommandIsSuccessful();
 		}
 	}
+
+
+	public function test_rejects_unknown_type(): void {
+
+		$command = new TestCommand();
+		$tester  = new CommandTester( $command );
+
+		( new Application() )->add( $command );
+		$tester->execute( array( '--type' => 'integrations' ) );
+
+		$this->assertNotSame( 0, $tester->getStatusCode() );
+		$this->assertStringContainsString( 'Invalid test type', $tester->getDisplay() );
+
+	}
 }

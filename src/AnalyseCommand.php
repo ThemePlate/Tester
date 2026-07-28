@@ -55,6 +55,7 @@ class AnalyseCommand extends Command {
 
 		return ( new Process( $args ) )
 			->setPty( Process::isPtySupported() )
+			->setTimeout( null )
 			->run(
 				function ( $type, $buffer ) use ( $output ): void {
 					$output->write( $buffer );

@@ -37,6 +37,23 @@ class FixCommand extends Command {
 
 	protected function execute( InputInterface $input, OutputInterface $output ): int {
 
+		$status = ( new Process( $this->create_process_arguments( $input ) ) )
+			->setPty( Process::isPtySupported() )
+			->setTimeout( null )
+			->run(
+				function ( $type, $buffer ) use ( $output ): void {
+					$output->write( $buffer );
+				}
+			);
+
+		return $status < 2 ? Command::SUCCESS : Command::FAILURE;
+
+	}
+
+
+	/** @return array<int, string> */
+	protected function create_process_arguments( InputInterface $input ): array {
+
 		$base   = DIRECTORY_SEPARATOR . 'phpcs.xml';
 		$config = dirname( __DIR__ ) . $base;
 
@@ -47,18 +64,11 @@ class FixCommand extends Command {
 		$args = array(
 			'./vendor/bin/phpcbf',
 			'--standard=' . $config,
-			'--basepath=',
 			$input->getArgument( 'path' ),
 			...$input->getArgument( 'extra' ),
 		);
 
-		return ( new Process( $args ) )
-			->setPty( Process::isPtySupported() )
-			->run(
-				function ( $type, $buffer ) use ( $output ): void {
-					$output->write( $buffer );
-				}
-			);
+		return $args;
 
 	}
 
