@@ -14,24 +14,18 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 class DumpCommandTest extends TestCase {
-	public function testExecute(): void {
-		$command = new DumpCommand();
-		$tester  = new CommandTester( $command );
+	protected string $path = './tester';
 
-		( new Application() )->add( $command );
 
-		$path = './tester';
+	protected function tearDown(): void {
 
-		for ( $i = 1; $i <= 2; $i++ ) {
-			ob_start();
-			$tester->execute( compact( 'path' ) );
-			$this->assertIsString( ob_get_clean() );
-			$tester->assertCommandIsSuccessful();
+		if ( ! is_dir( $this->path ) ) {
+			return;
 		}
 
 		$files = new RecursiveIteratorIterator(
 			new RecursiveDirectoryIterator(
-				$path,
+				$this->path,
 				RecursiveDirectoryIterator::SKIP_DOTS
 			),
 			RecursiveIteratorIterator::CHILD_FIRST
@@ -43,6 +37,40 @@ class DumpCommandTest extends TestCase {
 			$command( $fileinfo->getRealPath() );
 		}
 
-		rmdir( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+		rmdir( $this->path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+
+	}
+
+
+	public function testExecute(): void {
+		$command = new DumpCommand();
+		$tester  = new CommandTester( $command );
+
+		( new Application() )->add( $command );
+
+		$path = $this->path;
+
+		for ( $i = 1; $i <= 2; $i++ ) {
+			ob_start();
+			$tester->execute( compact( 'path' ) );
+			$this->assertIsString( ob_get_clean() );
+			$tester->assertCommandIsSuccessful();
+		}
+
+	}
+
+
+	public function test_creates_nested_destination(): void {
+
+		$command = new DumpCommand();
+		$tester  = new CommandTester( $command );
+		$path    = $this->path . '/nested/path';
+
+		( new Application() )->add( $command );
+		$tester->execute( compact( 'path' ) );
+
+		$tester->assertCommandIsSuccessful();
+		$this->assertFileExists( $path . '/phpcs.xml' );
+
 	}
 }

@@ -50,13 +50,19 @@ class DumpCommand extends Command {
 
 		$destination = rtrim( $input->getArgument( 'path' ), '/\\' ) . DIRECTORY_SEPARATOR;
 
-		if ( ! is_dir( $destination ) ) {
-			mkdir( $destination ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
+		if ( ! is_dir( $destination ) && ! mkdir( $destination, 0777, true ) && ! is_dir( $destination ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
+			$output->writeln( '<error>Could not create dump directory.</error>' );
+
+			return Command::FAILURE;
 		}
 
-		if ( ! is_dir( $destination . 'tests' ) ) {
-			mkdir( $destination . 'tests' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
+		if ( ! is_dir( $destination . 'tests' ) && ! mkdir( $destination . 'tests', 0777, true ) && ! is_dir( $destination . 'tests' ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
+			$output->writeln( '<error>Could not create dump tests directory.</error>' );
+
+			return Command::FAILURE;
 		}
+
+		$status = Command::SUCCESS;
 
 		foreach ( $files as $file ) {
 			if ( file_exists( $destination . $file ) ) {
@@ -68,11 +74,15 @@ class DumpCommand extends Command {
 				}
 			}
 
-			copy( $source . $file, $destination . $file );
-			$output->writeln( 'Copied "' . $file . '"' );
+			if ( copy( $source . $file, $destination . $file ) ) {
+				$output->writeln( 'Copied "' . $file . '"' );
+			} else {
+				$output->writeln( '<error>Could not copy "' . $file . '".</error>' );
+				$status = Command::FAILURE;
+			}
 		}
 
-		return Command::SUCCESS;
+		return $status;
 
 	}
 

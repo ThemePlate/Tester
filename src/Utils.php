@@ -7,6 +7,7 @@
 
 namespace ThemePlate\Tester;
 
+use Error;
 use ReflectionClass;
 use ReflectionException;
 use ReflectionMethod;
@@ -84,7 +85,11 @@ class Utils {
 			return null;
 		}
 
-		return $reflection->getValue( $instance );
+		try {
+			return $reflection->getValue( $instance );
+		} catch ( Error $error ) {
+			return null;
+		}
 
 	}
 

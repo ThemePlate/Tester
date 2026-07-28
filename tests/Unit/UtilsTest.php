@@ -47,6 +47,18 @@ class UtilsTest extends TestCase {
 	}
 
 
+	public function test_getting_uninitialized_typed_property(): void {
+
+		$instance = new class() {
+			/* @phpstan-ignore-next-line */
+			private string $property_name;
+		};
+
+		$this->assertNull( Utils::get_inaccessible_property( $instance, 'property_name' ) );
+
+	}
+
+
 	public function test_setting_unknown_property(): void {
 
 		Utils::set_inaccessible_property( $this->unliberated, 'tester', true );
