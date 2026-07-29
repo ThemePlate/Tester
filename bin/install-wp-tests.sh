@@ -21,11 +21,18 @@ WP_CORE_DIR=${WP_CORE_DIR-$WP_LOCAL_DIR/wordpress}
 mkdir -p $WP_LOCAL_DIR
 
 download() {
-	if [ `which curl` ]; then
-		curl -Ls "$1" > "$2";
-	elif [ `which wget` ]; then
+	if command -v curl >/dev/null 2>&1; then
+		curl -fLs "$1" > "$2";
+	elif command -v wget >/dev/null 2>&1; then
 		wget -nv -O "$2" "$1"
+	else
+		echo "curl or wget is required to download WordPress"
+		exit 1
 	fi
+}
+
+escape_sed_replacement() {
+	printf '%s' "$1" | sed 's/[\\&|]/\\&/g'
 }
 
 if [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+\-(beta|RC)[0-9]+$ ]]; then
@@ -45,7 +52,7 @@ else
 		exit 1
 	fi
 
-	if [[ $LATEST_VERSION =~ [0-9]+\.[0-9]+\.[0] ]]; then
+	if [[ $LATEST_VERSION =~ ^[0-9]+\.[0-9]+\.0$ ]]; then
 		# version x.x.0 means the first release of the major version, so strip off the .0 and download version x.x
 		WP_TESTS_TAG="heads/${LATEST_VERSION%??}"
 	elif [[ $LATEST_VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
@@ -72,8 +79,8 @@ install_wp() {
 		FORCE_DOWNLOAD='true'
 		ARCHIVE_NAME='wordpress-latest'
 		DOWNLOAD_URL="https://wordpress.org/latest.tar.gz"
-	elif [[ $WP_VERSION =~ [0-9]+\.[0-9]+ ]]; then
-		if [[ $WP_VERSION =~ [0-9]+\.[0-9]+\.[0] ]]; then
+	elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+		if [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+\.0$ ]]; then
 			# version x.x.0 means the first release of the major version, so strip off the .0 and download version x.x
 			LATEST_VERSION=${WP_VERSION%??}
 		else
@@ -135,10 +142,14 @@ install_test_suite() {
 		mv $WP_TESTS_DIR/temp/wp-tests-config-sample.php "$WP_LOCAL_DIR"/wp-tests-config.php
 		# remove all forward slashes in the end
 		sed $ioption "s: ) . '/src/':, 2 ) . '/$WP_CORE_DIR/':" "$WP_LOCAL_DIR"/wp-tests-config.php
-		sed $ioption "s/youremptytestdbnamehere/$DB_NAME/" "$WP_LOCAL_DIR"/wp-tests-config.php
-		sed $ioption "s/yourusernamehere/$DB_USER/" "$WP_LOCAL_DIR"/wp-tests-config.php
-		sed $ioption "s/yourpasswordhere/$DB_PASS/" "$WP_LOCAL_DIR"/wp-tests-config.php
-		sed $ioption "s|localhost|${DB_HOST}|" "$WP_LOCAL_DIR"/wp-tests-config.php
+		local DB_NAME_ESCAPED=$(escape_sed_replacement "$DB_NAME")
+		local DB_USER_ESCAPED=$(escape_sed_replacement "$DB_USER")
+		local DB_PASS_ESCAPED=$(escape_sed_replacement "$DB_PASS")
+		local DB_HOST_ESCAPED=$(escape_sed_replacement "$DB_HOST")
+		sed $ioption "s|youremptytestdbnamehere|$DB_NAME_ESCAPED|" "$WP_LOCAL_DIR"/wp-tests-config.php
+		sed $ioption "s|yourusernamehere|$DB_USER_ESCAPED|" "$WP_LOCAL_DIR"/wp-tests-config.php
+		sed $ioption "s|yourpasswordhere|$DB_PASS_ESCAPED|" "$WP_LOCAL_DIR"/wp-tests-config.php
+		sed $ioption "s|localhost|${DB_HOST_ESCAPED}|" "$WP_LOCAL_DIR"/wp-tests-config.php
 	fi
 
 	rm -rf $WP_TESTS_DIR/temp

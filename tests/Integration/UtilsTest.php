@@ -19,15 +19,21 @@ class UtilsTest extends WP_UnitTestCase {
 
 	protected function setUp(): void {
 
+		parent::setUp();
+
 		$user_id = $this->factory()->user->create();
 
-		if ( ! $user_id instanceof WP_Error ) {
-			$user = get_user_by( 'ID', $user_id );
-
-			if ( false !== $user ) {
-				$this->user = $user;
-			}
+		if ( $user_id instanceof WP_Error ) {
+			$this->fail( $user_id->get_error_message() );
 		}
+
+		$user = get_user_by( 'ID', $user_id );
+
+		if ( false === $user ) {
+			$this->fail( 'Could not load created user.' );
+		}
+
+		$this->user = $user;
 
 	}
 
