@@ -15,6 +15,8 @@ use Symfony\Component\Process\Process;
 
 class TestCommand extends Command {
 
+	use RoutesToolOptions;
+
 	// phpcs:disable WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase
 	/** @var string */
 	protected static $defaultName = 'test';
@@ -39,6 +41,29 @@ class TestCommand extends Command {
 
 	protected function execute( InputInterface $input, OutputInterface $output ): int {
 
+		$type = $input->getOption( 'type' );
+
+		if ( ! in_array( $type, array( 'default', 'unit', 'integration' ), true ) ) {
+			$output->writeln( '<error>Invalid test type: ' . $type . '</error>' );
+
+			return Command::FAILURE;
+		}
+
+		return ( new Process( $this->create_process_arguments( $input ) ) )
+			->setPty( Process::isPtySupported() )
+			->setTimeout( null )
+			->run(
+				function ( $type, $buffer ) use ( $output ): void {
+					$output->write( $buffer );
+				}
+			);
+
+	}
+
+
+	/** @return array<int, string> */
+	protected function create_process_arguments( InputInterface $input ): array {
+
 		$base   = DIRECTORY_SEPARATOR . 'phpunit.xml';
 		$config = dirname( __DIR__ ) . $base;
 
@@ -49,12 +74,6 @@ class TestCommand extends Command {
 		$args = array( './vendor/bin/phpunit' );
 		$path = $input->getArgument( 'path' );
 		$type = $input->getOption( 'type' );
-
-		if ( ! in_array( $type, array( 'default', 'unit', 'integration' ), true ) ) {
-			$output->writeln( '<error>Invalid test type: ' . $type . '</error>' );
-
-			return Command::FAILURE;
-		}
 
 		$args[] = '--testsuite';
 		$args[] = $type;
@@ -77,14 +96,7 @@ class TestCommand extends Command {
 
 		array_push( $args, ...$input->getArgument( 'extra' ) );
 
-		return ( new Process( $args ) )
-			->setPty( Process::isPtySupported() )
-			->setTimeout( null )
-			->run(
-				function ( $type, $buffer ) use ( $output ): void {
-					$output->write( $buffer );
-				}
-			);
+		return $args;
 
 	}
 

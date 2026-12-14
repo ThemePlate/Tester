@@ -22,4 +22,28 @@ class LintCommandTest extends TestCase {
 		$this->assertIsString( ob_get_clean() );
 		$tester->assertCommandIsSuccessful();
 	}
+
+
+	public function test_passes_option_after_double_dash_on_default_path(): void {
+
+		$command   = new class() extends LintCommand {
+			use CapturesProcessArguments;
+		};
+		$arguments = $command->run_in_application( array( 'lint', '--', '-n' ) );
+
+		$this->assertSame( array( '.', '-n' ), array_slice( $arguments, 2 ) );
+
+	}
+
+
+	public function test_passes_short_cluster_with_unknown_shortcut(): void {
+
+		$command   = new class() extends LintCommand {
+			use CapturesProcessArguments;
+		};
+		$arguments = $command->run_in_application( array( 'lint', '-np' ) );
+
+		$this->assertSame( array( '.', '-np' ), array_slice( $arguments, 2 ) );
+
+	}
 }

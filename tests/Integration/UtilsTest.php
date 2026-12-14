@@ -21,7 +21,12 @@ class UtilsTest extends WP_UnitTestCase {
 
 		parent::setUp();
 
-		$user_id = $this->factory()->user->create();
+		$user_id = wp_insert_user(
+			array(
+				'user_login' => 'tester',
+				'user_pass'  => 'password',
+			)
+		);
 
 		if ( $user_id instanceof WP_Error ) {
 			$this->fail( $user_id->get_error_message() );

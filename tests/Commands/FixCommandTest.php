@@ -41,4 +41,16 @@ class FixCommandTest extends TestCase {
 		$this->assertNotContains( '--basepath=', $command->get_process_arguments( $input ) );
 
 	}
+
+
+	public function test_passes_tool_option_on_default_path(): void {
+
+		$command   = new class() extends FixCommand {
+			use CapturesProcessArguments;
+		};
+		$arguments = $command->run_in_application( array( 'fix', '--report=summary' ) );
+
+		$this->assertSame( array( '.', '--report=summary' ), array_slice( $arguments, 2 ) );
+
+	}
 }
