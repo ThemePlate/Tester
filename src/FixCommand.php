@@ -14,6 +14,8 @@ use Symfony\Component\Process\Process;
 
 class FixCommand extends Command {
 
+	use RoutesToolOptions;
+
 	// phpcs:disable WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase
 	/** @var string */
 	protected static $defaultName = 'fix';

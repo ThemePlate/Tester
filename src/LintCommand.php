@@ -14,6 +14,8 @@ use Symfony\Component\Process\Process;
 
 class LintCommand extends Command {
 
+	use RoutesToolOptions;
+
 	// phpcs:disable WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase
 	/** @var string */
 	protected static $defaultName = 'lint';
@@ -37,6 +39,21 @@ class LintCommand extends Command {
 
 	protected function execute( InputInterface $input, OutputInterface $output ): int {
 
+		return ( new Process( $this->create_process_arguments( $input ) ) )
+			->setPty( Process::isPtySupported() )
+			->setTimeout( null )
+			->run(
+				function ( $type, $buffer ) use ( $output ): void {
+					$output->write( $buffer );
+				}
+			);
+
+	}
+
+
+	/** @return array<int, string> */
+	protected function create_process_arguments( InputInterface $input ): array {
+
 		$base   = DIRECTORY_SEPARATOR . 'phpcs.xml';
 		$config = dirname( __DIR__ ) . $base;
 
@@ -51,14 +68,7 @@ class LintCommand extends Command {
 			...$input->getArgument( 'extra' ),
 		);
 
-		return ( new Process( $args ) )
-			->setPty( Process::isPtySupported() )
-			->setTimeout( null )
-			->run(
-				function ( $type, $buffer ) use ( $output ): void {
-					$output->write( $buffer );
-				}
-			);
+		return $args;
 
 	}
 

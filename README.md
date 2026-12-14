@@ -72,3 +72,17 @@ class SampleTest extends WP_UnitTestCase {
     }
 ...
 ```
+
+#### Passing tool options
+`analyse`, `lint`, `fix` and `test` pass any option they do not define to PHPStan, PHPCS, PHPCBF or PHPUnit. Composer drops the first `--` after the script name.
+
+- On the default path: `composer run analyse -- --error-format=raw`, `composer run test:unit -- --filter=test_name`
+- On a path: `composer run analyse -- src --memory-limit=1G`
+- A path, then `--`, then the options: `composer run analyse -- . -- --error-format=raw`
+
+Put the path before the first tool option. A path written after one is passed to the tool as an extra argument, next to the default path: `analyse --memory-limit=1G src` gives PHPStan both `.` and `src`.
+
+`test --type` keeps its meaning anywhere before a `--`, as do the console's own options: `-h`, `-q`, `-v`/`-vv`/`-vvv`, `-V`, `--ansi`/`--no-ansi`, `-n`, and `--silent` on symfony/console 7.4. The console also reads a short option group that starts with one of them, so `lint -qs` passes `-qs` to PHPCS but quiets the run. To give the tool one of these options, pass it after a `--`:
+
+- `./vendor/bin/themeplate lint -- -n` or `./vendor/bin/themeplate lint . -- -n`
+- `composer run lint -- -- -n` or `composer run lint -- . -- -n`
