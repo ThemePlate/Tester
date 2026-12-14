@@ -7,6 +7,7 @@
 namespace ThemePlate\Tester\Tests\Commands;
 
 use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Exception\RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
 use ThemePlate\Tester\TestCommand;
 use PHPUnit\Framework\TestCase;
@@ -86,6 +87,32 @@ class TestCommandTest extends TestCase {
 
 		$this->assertSame( array( '--testsuite', 'default', './tests' ), array_slice( $arguments, 1, 3 ) );
 		$this->assertSame( array( '--filter=X', 'suite' ), array_slice( $arguments, 6 ) );
+
+	}
+
+
+	public function test_keeps_console_option_with_the_console(): void {
+
+		$command   = new class() extends TestCommand {
+			use CapturesProcessArguments;
+		};
+		$arguments = $command->run_in_application( array( 'test', '-v', '--filter=X' ) );
+
+		$this->assertSame( array( '--filter=X' ), array_slice( $arguments, 6 ) );
+
+	}
+
+
+	public function test_type_still_requires_a_value(): void {
+
+		$command = new class() extends TestCommand {
+			use CapturesProcessArguments;
+		};
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'The "--type" option requires a value.' );
+
+		$command->run_in_application( array( 'test', '--type', '--filter=X' ) );
 
 	}
 }
