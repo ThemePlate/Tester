@@ -66,8 +66,21 @@ class AnalyseCommandTest extends TestCase {
 			use CapturesProcessArguments;
 		};
 
-		$this->assertSame( array( 'src', '--level=5' ), array_slice( $command->run_alone( array( 'analyse', 'src', '--', '--level=5' ) ), 4 ) );
-		$this->assertSame( array( '.', '--level=5' ), array_slice( $command->run_alone( array( 'analyse', '--level=5' ) ), 4 ) );
+		$this->assertSame( array( 'src', '--level=5' ), array_slice( $command->run_directly( array( 'analyse', 'src', '--', '--level=5' ) ), 4 ) );
+		$this->assertSame( array( '.', '--level=5' ), array_slice( $command->run_directly( array( 'analyse', '--level=5' ) ), 4 ) );
+
+	}
+
+
+	public function test_routes_direct_run_of_command_in_application(): void {
+
+		$command = new class() extends AnalyseCommand {
+			use CapturesProcessArguments;
+		};
+
+		( new Application() )->add( $command );
+
+		$this->assertSame( array( '.', '--level=5' ), array_slice( $command->run_directly( array( 'analyse', '--level=5' ) ), 4 ) );
 
 	}
 }

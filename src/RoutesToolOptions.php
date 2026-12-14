@@ -10,6 +10,7 @@ use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use ReflectionProperty;
 
 /**
  * Sends options the command and the console do not define to the tool, as extra arguments after the path.
@@ -29,10 +30,10 @@ trait RoutesToolOptions {
 			return $input;
 		}
 
-		$property = Utils::get_reflection_property( ArgvInput::class, 'tokens' );
+		$property = new ReflectionProperty( ArgvInput::class, 'tokens' );
 
-		if ( null === $property ) {
-			return $input;
+		if ( PHP_VERSION_ID < 80100 ) {
+			$property->setAccessible( true );
 		}
 
 		/** @var list<string> $tokens */
@@ -41,7 +42,8 @@ trait RoutesToolOptions {
 		$this->mergeApplicationDefinition();
 
 		$definition   = $this->getDefinition();
-		$needs_name   = $definition->hasArgument( 'command' );
+		$has_name     = $definition->hasArgument( 'command' );
+		$command_name = null;
 		$routing      = false;
 		$kept         = array();
 		$arguments    = array();
@@ -57,9 +59,8 @@ trait RoutesToolOptions {
 			}
 
 			if ( ! $this->is_option_token( $token ) ) {
-				if ( $needs_name ) {
-					$kept[]     = $token;
-					$needs_name = false;
+				if ( $has_name && null === $command_name ) {
+					$command_name = $token;
 				} elseif ( $routing ) {
 					$tool_tokens[] = $token;
 				} else {
@@ -100,8 +101,11 @@ trait RoutesToolOptions {
 			$arguments[]  = $default_path;
 		}
 
+		// The command name goes first, so a kept option left without its value cannot take it.
+		$name = $has_name ? array( $command_name ?? (string) $this->getName() ) : array();
+
 		// ArgvInput drops the first element as the script name.
-		$routed = new ArgvInput( array_merge( array( 'themeplate' ), $kept, array( '--' ), $arguments, $tool_tokens, $after_dashes ) );
+		$routed = new ArgvInput( array_merge( array( 'themeplate' ), $name, $kept, array( '--' ), $arguments, $tool_tokens, $after_dashes ) );
 
 		$routed->setInteractive( $input->isInteractive() );
 

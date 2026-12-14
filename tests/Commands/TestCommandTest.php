@@ -115,4 +115,18 @@ class TestCommandTest extends TestCase {
 		$command->run_in_application( array( 'test', '--type', '--filter=X' ) );
 
 	}
+
+
+	public function test_type_still_requires_a_value_before_command_name(): void {
+
+		$command = new class() extends TestCommand {
+			use CapturesProcessArguments;
+		};
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'The "--type" option requires a value.' );
+
+		$command->run_in_application( array( '--type', '--filter=X', 'test' ) );
+
+	}
 }

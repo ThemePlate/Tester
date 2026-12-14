@@ -50,7 +50,7 @@ trait CapturesProcessArguments {
 	 * @param list<string> $argv
 	 * @return array<int, string>
 	 */
-	public function run_alone( array $argv ): array {
+	public function run_directly( array $argv ): array {
 
 		$this->run( new ArgvInput( $argv ), new NullOutput() );
 
