@@ -46,15 +46,15 @@ class IsolatedProcessTest extends TestCase {
 
 	/**
 	 * @param array<int, string> $options
-	 * @param string|false       $wordpress The THEMEPLATE_TESTER_WP value to start with, false to leave it unset.
+	 * @param string|false       $preset_handoff The THEMEPLATE_TESTER_WP value to start with, false to remove it.
 	 */
-	protected function run_phpunit( array $options, string $fixture, $wordpress ): Process {
+	protected function run_phpunit( array $options, string $fixture, $preset_handoff ): Process {
 
 		$tester  = dirname( __DIR__, 2 );
 		$process = new Process(
-			array( PHP_BINARY, $tester . '/vendor/bin/phpunit', '--configuration', $tester . '/phpunit.xml', '--colors=never', ...$options, ...array( $fixture ) ),
+			array( PHP_BINARY, $tester . '/vendor/bin/phpunit', '--configuration', $tester . '/phpunit.xml', '--colors=never', ...$options, $fixture ),
 			$tester,
-			array( 'THEMEPLATE_TESTER_WP' => $wordpress )
+			array( 'THEMEPLATE_TESTER_WP' => $preset_handoff )
 		);
 
 		$process->setTimeout( null )->run();
