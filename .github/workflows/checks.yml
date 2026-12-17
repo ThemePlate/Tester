@@ -25,10 +25,11 @@ permissions:
 
 jobs:
   static:
-    if: ${{ false }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 1
     steps:
+      - run: sleep 900
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
