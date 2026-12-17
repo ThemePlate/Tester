@@ -8,7 +8,7 @@
 
 - PHP 8.2 or later.
 - WordPress 6.5 or later. The shipped `phpcs.xml` sets `minimum_supported_wp_version` to `6.5`.
-- `themeplate/cli` `^1.0|^3`.
+- `themeplate/cli` `^3`.
 - The tools Tester installs: `phpunit/phpunit` `^9.6`, `yoast/phpunit-polyfills` `^4.0`, `phpstan/phpstan` `^2.0`, `szepeviktor/phpstan-wordpress` `^2.0`, `wp-coding-standards/wpcs` `^3.0` and `symfony/process` `^7.0`.
 
 ### Breaking changes
