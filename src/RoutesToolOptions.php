@@ -34,9 +34,6 @@ trait RoutesToolOptions {
 
 		$property = new ReflectionProperty( ArgvInput::class, 'tokens' );
 
-		if ( PHP_VERSION_ID < 80100 ) {
-		}
-
 		/** @var list<string> $tokens */
 		$tokens = $property->getValue( $input );
 

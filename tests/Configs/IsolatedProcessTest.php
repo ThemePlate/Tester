@@ -29,7 +29,7 @@ class IsolatedProcessTest extends TestCase {
 
 		$files = glob( $this->folder . '/*' );
 
-		array_map( unlink( ... ), false === $files ? array() : $files );
+		array_map( unlink( ... ), false === $files ? array() : $files ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
 		rmdir( $this->folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 
 	}
