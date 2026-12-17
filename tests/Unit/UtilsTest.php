@@ -53,7 +53,7 @@ class UtilsTest extends TestCase {
 
 		$instance = new class() {
 			/* @phpstan-ignore-next-line */
-			private string $property_name;
+			private readonly string $property_name;
 		};
 
 		$this->assertNull( Utils::get_inaccessible_property( $instance, 'property_name' ) );

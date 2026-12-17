@@ -32,7 +32,7 @@ class Utils {
 
 			$method = 'get' . ucfirst( $type );
 			$wanted = $reflector->$method( $name );
-		} catch ( ReflectionException $exception ) {
+		} catch ( ReflectionException ) {
 			$wanted = null;
 		}
 
@@ -65,7 +65,7 @@ class Utils {
 	 */
 	public static function invoke_inaccessible_method( object $instance, string $name, array $args = array() ) {
 
-		$reflection = self::get_reflection_method( get_class( $instance ), $name );
+		$reflection = self::get_reflection_method( $instance::class, $name );
 
 		if ( ! $reflection instanceof ReflectionMethod ) {
 			return null;
@@ -79,7 +79,7 @@ class Utils {
 	/** @return null|mixed */
 	public static function get_inaccessible_property( object $instance, string $name ) {
 
-		$reflection = self::get_reflection_property( get_class( $instance ), $name );
+		$reflection = self::get_reflection_property( $instance::class, $name );
 
 		if ( ! $reflection instanceof ReflectionProperty ) {
 			return null;
@@ -87,7 +87,7 @@ class Utils {
 
 		try {
 			return $reflection->getValue( $instance );
-		} catch ( Error $error ) {
+		} catch ( Error ) {
 			return null;
 		}
 
@@ -97,7 +97,7 @@ class Utils {
 	/** @param mixed $value */
 	public static function set_inaccessible_property( object $instance, string $name, $value ): void {
 
-		$reflection = self::get_reflection_property( get_class( $instance ), $name );
+		$reflection = self::get_reflection_property( $instance::class, $name );
 
 		if ( ! $reflection instanceof ReflectionProperty ) {
 			return;

@@ -34,10 +34,6 @@ trait RoutesToolOptions {
 
 		$property = new ReflectionProperty( ArgvInput::class, 'tokens' );
 
-		if ( PHP_VERSION_ID < 80100 ) {
-			$property->setAccessible( true );
-		}
-
 		/** @var list<string> $tokens */
 		$tokens = $property->getValue( $input );
 
@@ -128,7 +124,7 @@ trait RoutesToolOptions {
 	 */
 	protected function defined_option_takes_next( InputDefinition $definition, string $token ): ?bool {
 
-		if ( 0 === strpos( $token, '--' ) ) {
+		if ( str_starts_with( $token, '--' ) ) {
 			$name     = substr( $token, 2 );
 			$position = strpos( $name, '=' );
 
