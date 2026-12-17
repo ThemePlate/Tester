@@ -3,14 +3,15 @@
 Upgrading from 2.x? See [UPGRADE.md](UPGRADE.md).
 
 #### Available commands:
-| Name    | Description       |
-|---------|-------------------|
-| analyse | Analyse the codes |
-| dump    | Dump the configs  |
-| fix     | Fix the codes     |
-| lint    | Lint the codes    |
-| setup   | Setup the tests   |
-| test    | Run the tests     |
+| Name     | Description        |
+|----------|--------------------|
+| analyse  | Analyse the codes  |
+| dump     | Dump the configs   |
+| fix      | Fix the codes      |
+| lint     | Lint the codes     |
+| refactor | Refactor the codes |
+| setup    | Setup the tests    |
+| test     | Run the tests      |
 
 ## Usage
 
@@ -70,6 +71,7 @@ public function test_isolated() {
 - Analyse `./vendor/bin/themeplate analyse`
 - Lint `./vendor/bin/themeplate lint`
 - Fix `./vendor/bin/themeplate fix`
+- Refactor `./vendor/bin/themeplate refactor` (see [Refactoring](#refactoring))
 - Test `./vendor/bin/themeplate test`
 
 #### Dump the configs for customizations `./vendor/bin/themeplate dump`
@@ -101,3 +103,35 @@ Put the path before the first tool option. A path written after one is passed to
 
 - `./vendor/bin/themeplate lint -- -n` or `./vendor/bin/themeplate lint . -- -n`
 - `composer run lint -- -- -n` or `composer run lint -- . -- -n`
+
+### Refactoring
+`./vendor/bin/themeplate refactor [path] [--dry-run] [--no-fix] [-- <rector args>]` runs Rector with Tester's `rector.php`, or with a `rector.php` in the project root, which replaces it.
+
+Tester's `rector.php`:
+- Applies the PHP sets up to the lowest PHP version that `require.php` in the project's `composer.json` allows: `^7.4|^8.2` applies the sets up to PHP 7.4.
+- Skips `LongArrayToShortArrayRector`, whose changes WPCS reverts, and `ArrayToFirstClassCallableRector`, whose closures no longer match `has_action()` or `remove_action()` called with the array form of a callback.
+- Refactors `src` and `tests`, each when it exists, and the PHP files in the project root other than `rector.php`. It never refactors `vendor`, `dependencies` or `.cache`, also when given `.` as the path.
+
+The command:
+- With a path, refactors that path in place of the config's paths. With none, it uses the config's paths.
+- Passes the arguments after `--` to Rector, also with no path: `./vendor/bin/themeplate refactor -- --clear-cache`. It sets Rector's `--dry-run` (`-n`), `--output-format` and `--config` (`-c`) itself, and fails when one of them is passed after `--`.
+- With `--dry-run`, shows Rector's diff and changes nothing. It exits with Rector's code: `0` when Rector proposes no change, `2` when it does, and `1` on errors. The diff is in Rector's style, before phpcbf.
+- Otherwise, lists the files Rector changed and any errors, then runs phpcbf on exactly those files, with the same `phpcs.xml` lookup as `fix`. `--no-fix` skips phpcbf.
+- Exits with Rector's code when Rector fails, and phpcbf does not run. When Rector succeeds but its output cannot be read, it shows that output, does not run phpcbf, and exits with `1`: Rector may already have changed files. Otherwise it exits as `fix` does.
+
+The command does not lint, analyse or test the result: run those after it, and a second `--dry-run` that exits `0` shows that Rector proposes nothing more.
+
+#### Customizing the rule set
+`themeplate dump` does not copy `rector.php`. To change the rule set, add a `rector.php` to the project root that imports Tester's, so it keeps up with Tester's skip list:
+
+```php
+<?php
+
+use Rector\Config\RectorConfig;
+
+return RectorConfig::configure()
+	->withSets( array( __DIR__ . '/vendor/themeplate/tester/rector.php' ) )
+	->withSkip( array( /* ... */ ) );
+```
+
+A skip, rule or set added there adds to Tester's. A `withPaths()` that is not empty replaces Tester's paths, the root PHP files included.
