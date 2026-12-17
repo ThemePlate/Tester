@@ -29,7 +29,7 @@ class IsolatedProcessTest extends TestCase {
 
 		$files = glob( $this->folder . '/*' );
 
-		array_map( 'unlink', false === $files ? array() : $files );
+		array_map( unlink( ... ), false === $files ? array() : $files );
 		rmdir( $this->folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
 
 	}
@@ -151,7 +151,7 @@ class IsolatedProcessTest extends TestCase {
 
 		$fixture = $this->write_fixture(
 			'UnitProbe',
-			'\PHPUnit\Framework\TestCase',
+			\PHPUnit\Framework\TestCase::class,
 			<<<'PHP'
 				public function test_plain(): void {
 					$this->assertFalse( function_exists( 'wp_insert_post' ) );
