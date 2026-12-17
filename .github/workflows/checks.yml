@@ -69,6 +69,8 @@ jobs:
 
       - run: $THEMEPLATE analyse
 
+      - run: exit 1
+
   test-wordpress:
     if: inputs.wordpress
     runs-on: ubuntu-24.04
