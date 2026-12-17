@@ -8,7 +8,16 @@
 
 $_test_suite = array_search( '--testsuite', $GLOBALS['argv'], true );
 
-if ( false === $_test_suite || ! isset( $GLOBALS['argv'][ (int) $_test_suite + 1 ] ) || ! in_array( strtolower( $GLOBALS['argv'][ (int) $_test_suite + 1 ] ), array( 'default', 'integration' ), true ) ) {
+if ( false !== $_test_suite && isset( $GLOBALS['argv'][ (int) $_test_suite + 1 ] ) ) {
+	$_load_wordpress = in_array( strtolower( $GLOBALS['argv'][ (int) $_test_suite + 1 ] ), array( 'default', 'integration' ), true );
+
+	// A process-isolated child gets no --testsuite, but inherits this environment.
+	putenv( 'THEMEPLATE_TESTER_WP=' . ( $_load_wordpress ? '1' : '0' ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
+} else {
+	$_load_wordpress = isset( $GLOBALS['__PHPUNIT_BOOTSTRAP'] ) && '1' === getenv( 'THEMEPLATE_TESTER_WP' );
+}
+
+if ( ! $_load_wordpress ) {
 	return;
 }
 
