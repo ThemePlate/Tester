@@ -53,9 +53,9 @@ class RefactorCommand extends Command {
 			return $this->run_process( $this->create_process_arguments( $input ), $output, false )[0];
 		}
 
-		[ $status, $json ] = $this->run_process( $this->create_process_arguments( $input ), $output, true );
+		[ $status, $stdout ] = $this->run_process( $this->create_process_arguments( $input ), $output, true );
 
-		$report = json_decode( $json, true );
+		$report = json_decode( $stdout, true );
 		$files  = $this->changed_files( $report );
 
 		if ( null !== $files ) {
@@ -67,7 +67,7 @@ class RefactorCommand extends Command {
 
 			$this->write_errors( $report['errors'] ?? array(), $output );
 		} else {
-			$output->write( $json, false, OutputInterface::OUTPUT_RAW );
+			$output->write( $stdout, false, OutputInterface::OUTPUT_RAW );
 		}
 
 		if ( 0 !== $status ) {
