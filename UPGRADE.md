@@ -74,6 +74,6 @@
 
 #### `dump` run from code needs a string path
 
-- Affects: code that runs `DumpCommand` itself, with an input it builds, such as `ArrayInput`, and passes a `path` that is not a string. Running `themeplate dump` from a shell is not affected.
-- If not migrated: the command throws a `TypeError` instead of converting the value, and copies nothing. Tester 2 dumped into a folder named after the converted value, so `5` gave a folder named `5`.
+- Affects: code that runs `DumpCommand` itself, with an input it builds, such as `ArrayInput`, and passes an int, float or bool as `path`. Running `themeplate dump` from a shell is not affected.
+- If not migrated: the command throws a `TypeError` instead of converting the value, and copies nothing. Tester 2 dumped into a folder named after the converted value: `5` gave a folder named `5`, `1.5` one named `1.5`, and `true` one named `1`.
 - Migrate: pass the path as a string, for example `'path' => (string) $path`.
