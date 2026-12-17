@@ -30,8 +30,6 @@ class Utils {
 
 			$method = 'get' . ucfirst( $type );
 			$wanted = $reflector->$method( $name );
-
-			$wanted->setAccessible( true );
 		} catch ( ReflectionException $exception ) {
 			$wanted = null;
 		}

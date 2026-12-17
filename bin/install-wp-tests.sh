@@ -83,10 +83,12 @@ install_wp() {
 
 	mkdir -p $WP_CORE_DIR
 
+	local FORCE_DOWNLOAD='false'
 	local ARCHIVE_NAME=''
 	local DOWNLOAD_URL=''
 
 	if [[ $WP_VERSION == 'latest' ]]; then
+		FORCE_DOWNLOAD='true'
 		ARCHIVE_NAME="$LATEST_ARCHIVE"
 		DOWNLOAD_URL="https://wordpress.org/${ARCHIVE_NAME}.tar.gz"
 	elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
@@ -113,7 +115,7 @@ install_wp() {
 		DOWNLOAD_URL="https://wordpress.org/${ARCHIVE_NAME}.tar.gz"
 	fi
 
-	if [ ! -f ${TMPDIR}/${ARCHIVE_NAME}.tar.gz ]; then
+	if [[ 'true' == $FORCE_DOWNLOAD || ! -f ${TMPDIR}/${ARCHIVE_NAME}.tar.gz ]]; then
 		download $DOWNLOAD_URL ${TMPDIR}/${ARCHIVE_NAME}.tar.gz
 	fi
 
