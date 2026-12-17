@@ -219,6 +219,32 @@ class InstallWpTestsTest extends TestCase {
 	}
 
 
+	public function test_failed_download_leaves_no_archive_behind(): void {
+
+		$this->serve_offers(
+			array(
+				array(
+					'response' => 'upgrade',
+					'version'  => '7.2',
+				),
+			)
+		);
+		unlink( $this->base . '/fixtures/core.tar.gz' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
+
+		// a concurrent setup's transfer of the same archive, still in progress
+		$other = $this->base . '/tmp/wordpress-7.2.tar.gz.part';
+		file_put_contents( $other, 'other transfer' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+
+		$process = $this->install( 'latest' );
+
+		$this->assertNotSame( 0, $process->getExitCode() );
+		$this->assertFileDoesNotExist( $this->base . '/tmp/wordpress-7.2.tar.gz' );
+		$this->assertSame( array( $other ), glob( $this->base . '/tmp/wordpress-7.2.tar.gz*' ) );
+		$this->assertStringEqualsFile( $other, 'other transfer' );
+
+	}
+
+
 	public function test_explicit_first_release_keeps_its_mapping(): void {
 
 		$process = $this->install( '6.5.0' );

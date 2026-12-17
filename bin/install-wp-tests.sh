@@ -21,11 +21,16 @@ WP_CORE_DIR=${WP_CORE_DIR-$WP_LOCAL_DIR/wordpress}
 mkdir -p $WP_LOCAL_DIR
 
 download() {
+	# write to this transfer's own temporary file, so a failed or concurrent transfer never leaves a partial archive
+	local PART
+	PART=$(mktemp "$2.XXXXXX") || return 1
+
 	if command -v curl >/dev/null 2>&1; then
-		curl -fLs "$1" > "$2";
+		curl -fLs "$1" > "$PART" && mv "$PART" "$2" || { rm -f "$PART"; return 1; }
 	elif command -v wget >/dev/null 2>&1; then
-		wget -nv -O "$2" "$1"
+		wget -nv -O "$PART" "$1" && mv "$PART" "$2" || { rm -f "$PART"; return 1; }
 	else
+		rm -f "$PART"
 		echo "curl or wget is required to download WordPress"
 		exit 1
 	fi
@@ -43,7 +48,7 @@ elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
 elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 	WP_TESTS_TAG="tags/$WP_VERSION"
 else
-	download https://api.wordpress.org/core/version-check/1.7/ $TMPDIR/wp-latest.json
+	download https://api.wordpress.org/core/version-check/1.7/ $TMPDIR/wp-latest.json || exit 1
 	# the latest release is the one offer marked as the upgrade; the others are older branches
 	LATEST_VERSION=$(php -r '
 		$data   = json_decode( (string) file_get_contents( $argv[1] ), true );

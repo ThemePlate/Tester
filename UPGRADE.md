@@ -26,9 +26,9 @@
 
 #### PHPUnit 11 is no longer allowed
 
-- Affects: projects whose tests ran on PHPUnit 10 or 11 under Tester 2, which allowed `phpunit/phpunit` `^9.5|^11.0`.
-- If not migrated: Composer cannot install Tester 3 next to your own PHPUnit 10 or 11 constraint. Without one, tests run on PHPUnit 9.6, which reads no attributes. A test that takes its data from `#[DataProvider]` runs without arguments and errors, a method marked only with `#[Test]` is not run, and calls to methods added in PHPUnit 10, such as `name()`, fail.
-- Migrate: use the PHPUnit 9 schema in `phpunit.xml`, turn attributes into annotations, and call `getName( false )` instead of `name()`:
+- Affects: projects whose tests ran on PHPUnit 11 under Tester 2, which allowed `phpunit/phpunit` `^9.5|^11.0`.
+- If not migrated: Composer cannot install Tester 3 next to a `phpunit/phpunit` constraint of your own that excludes 9.6. Without one, tests run on PHPUnit 9.6, which reads no attributes. A test that takes its data from `#[DataProvider]` runs without arguments and errors, a method marked only with `#[Test]` is not run, and calls to methods added in PHPUnit 10, such as `name()`, fail.
+- Migrate: change a `phpunit/phpunit` constraint of your own to `^9.6`, use the PHPUnit 9 schema in `phpunit.xml`, turn attributes into annotations, and call `getName( false )` instead of `name()`:
 
   ```php
   // 2.x on PHPUnit 11
