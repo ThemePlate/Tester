@@ -115,7 +115,7 @@ Tester's `rector.php`:
 The command:
 - With a path, refactors that path in place of the config's paths. With none, it uses the config's paths.
 - Passes the arguments after `--` to Rector, also with no path: `./vendor/bin/themeplate refactor -- --clear-cache`. Unlike `analyse`, `lint`, `fix` and `test`, it passes no option given before `--`. It sets Rector's `--dry-run` (`-n`), `--output-format` and `--config` (`-c`) itself, and fails when one of them is passed after `--`.
-- With `--dry-run`, shows Rector's diff and changes nothing. It exits with Rector's code: `0` when Rector proposes no change, `2` when it does, and `1` on errors. The diff is in Rector's style, before phpcbf.
+- With `--dry-run`, shows Rector's diff and changes nothing. `-n` is not short for it: before `--`, `-n` is the console's `--no-interaction`, so `refactor -n` changes files. It exits with Rector's code: `0` when Rector proposes no change, `2` when it does, and `1` on errors. The diff is in Rector's style, before phpcbf.
 - Otherwise, lists the files Rector changed and any errors, then runs phpcbf on exactly those files, with the same `phpcs.xml` lookup as `fix`. `--no-fix` skips phpcbf.
 - Exits with Rector's code when Rector fails, and phpcbf does not run. When Rector succeeds but its output cannot be read, it shows that output, does not run phpcbf, and exits with `1`: Rector may already have changed files. Otherwise it exits as `fix` does.
 

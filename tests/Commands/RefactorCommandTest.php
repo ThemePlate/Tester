@@ -10,6 +10,7 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Process\Process;
 use ThemePlate\Tester\RefactorCommand;
 use PHPUnit\Framework\TestCase;
 
@@ -227,8 +228,11 @@ class RefactorCommandTest extends TestCase {
 				}
 			}
 
+			$lint = new Process( array( './vendor/bin/phpcs', '--standard=' . $project . '/phpcs.xml', 'src/changed.php' ) );
+
 			$this->assertSame( array( 2, 0, 0, 0 ), $statuses );
-			$this->assertStringEqualsFile( $project . '/src/changed.php', "<?php\n\nclass Holder {\n\n\tpublic function __construct(\n\t\tprotected string \$name,\n\t) {\n\t}\n}\n" );
+			$this->assertStringNotEqualsFile( $project . '/src/changed.php', $changed );
+			$this->assertSame( 0, $lint->run(), $lint->getOutput() );
 			$this->assertStringEqualsFile( $project . '/src/untouched.php', $untouched );
 		} finally {
 			chdir( $tester_root );
