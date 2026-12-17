@@ -130,7 +130,22 @@ class IsolatedProcessTest extends TestCase {
 	}
 
 
-	public function test_unit_suite_ignores_a_preset_handoff(): void {
+	/** @return array<string, array{array<int, string>}> */
+	public function runs_without_wordpress(): array {
+
+		return array(
+			'unit suite' => array( array( '--testsuite', 'unit' ) ),
+			'no suite'   => array( array() ),
+		);
+
+	}
+
+
+	/**
+	 * @dataProvider runs_without_wordpress
+	 * @param array<int, string> $options
+	 */
+	public function test_run_without_wordpress_ignores_a_preset_handoff( array $options ): void {
 
 		$fixture = $this->write_fixture(
 			'UnitProbe',
@@ -150,7 +165,7 @@ class IsolatedProcessTest extends TestCase {
 			PHP
 		);
 
-		$process = $this->run_phpunit( array( '--testsuite', 'unit' ), $fixture, '1' );
+		$process = $this->run_phpunit( $options, $fixture, '1' );
 
 		$this->assertSame( 0, $process->getExitCode(), $process->getOutput() );
 		$this->assertStringContainsString( 'OK (2 tests, 2 assertions)', $process->getOutput() );
