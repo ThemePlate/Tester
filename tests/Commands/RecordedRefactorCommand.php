@@ -4,6 +4,8 @@
  * @package ThemePlate
  */
 
+declare(strict_types=1);
+
 namespace ThemePlate\Tester\Tests\Commands;
 
 use Symfony\Component\Console\Output\OutputInterface;
