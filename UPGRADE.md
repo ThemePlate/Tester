@@ -71,3 +71,9 @@
 - Affects: anyone running `themeplate setup` with `--wp-version=latest`, the default.
 - If not migrated: setup installs the release that the WordPress version check marks as the upgrade, with the test library from that release's tag, also for a first release such as 7.2. Setup stops with an error when the version check returns no such offer, more than one, or one with an invalid version.
 - Migrate: no code change. Pass an explicit `--wp-version` to pin a release.
+
+#### `dump` run from code needs a string path
+
+- Affects: code that runs `DumpCommand` itself, with an input it builds, such as `ArrayInput`, and passes an int, float or bool as `path`. Running `themeplate dump` from a shell is not affected.
+- If not migrated: the command throws a `TypeError` instead of converting the value, and copies nothing. Tester 2 dumped into a folder named after the converted value: `5` gave a folder named `5`, `1.5` one named `1.5`, and `true` one named `1`.
+- Migrate: pass the path as a string, for example `'path' => (string) $path`.

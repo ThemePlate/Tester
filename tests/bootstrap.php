@@ -6,6 +6,8 @@
  * @since   0.1.0
  */
 
+declare(strict_types=1);
+
 // A process-isolated child gets no --testsuite, so it follows the decision its parent put in the environment.
 if ( isset( $GLOBALS['__PHPUNIT_BOOTSTRAP'] ) ) {
 	$_load_wordpress = '1' === getenv( 'THEMEPLATE_TESTER_WP' );
