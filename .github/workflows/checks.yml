@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   static:
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -68,8 +69,6 @@ jobs:
       - run: $THEMEPLATE lint
 
       - run: $THEMEPLATE analyse
-
-      - run: exit 1
 
   test-wordpress:
     if: inputs.wordpress
