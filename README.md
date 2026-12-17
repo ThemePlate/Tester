@@ -51,6 +51,19 @@ class SampleTest extends WP_UnitTestCase {
 }
 ```
 
+### Process-isolated tests
+An integration test that runs in its own process needs `@preserveGlobalState disabled`. With global state preserved (PHPUnit's default), PHPUnit serializes the parent's globals for the child, and when WordPress keeps a Closure there, as the WordPress 7.2 test library does, the whole run aborts with `Serialization of 'Closure' is not allowed`.
+
+```php
+/**
+ * @runInSeparateProcess
+ * @preserveGlobalState disabled
+ */
+public function test_isolated() {
+	// ...
+}
+```
+
 ### After `composer install`, run `./vendor/bin/themeplate setup`
 - Analyse `./vendor/bin/themeplate analyse`
 - Lint `./vendor/bin/themeplate lint`
