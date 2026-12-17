@@ -1,0 +1,258 @@
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      composer-root-version:
+        description: Exported as COMPOSER_ROOT_VERSION when not empty.
+        type: string
+        default: ''
+      wordpress:
+        description: Run the tests against a WordPress test install and a MySQL service.
+        type: boolean
+        default: true
+      script:
+        description: Bash script, relative to the repository root, that the test job runs before the tests.
+        type: string
+        default: ''
+      package-json:
+        description: package.json, relative to the repository root, whose packageManager sets the pnpm version. Node and pnpm are installed only when set.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          coverage: none
+
+      - name: Prepare Composer
+        id: composer
+        env:
+          ROOT_VERSION: ${{ inputs.composer-root-version }}
+        run: |
+          if [ -n "$ROOT_VERSION" ]; then
+            echo "COMPOSER_ROOT_VERSION=$ROOT_VERSION" >> "$GITHUB_ENV"
+          fi
+          echo "cache-dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer.outputs.cache-dir }}
+          key: composer-${{ runner.os }}-${{ github.job }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - run: composer update --no-interaction --no-progress
+
+      - name: Locate themeplate
+        run: |
+          if [ -e vendor/bin/themeplate ]; then
+            echo "THEMEPLATE=vendor/bin/themeplate" >> "$GITHUB_ENV"
+          else
+            echo "THEMEPLATE=php bin/themeplate" >> "$GITHUB_ENV"
+          fi
+
+      - run: $THEMEPLATE setup --db-creation=false --wp-version=latest
+
+      - run: $THEMEPLATE lint
+
+      - run: $THEMEPLATE analyse
+
+  test-wordpress:
+    if: inputs.wordpress
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.2'
+            wordpress: 6.5.0
+          - php: '8.2'
+            wordpress: latest
+          - php: '8.6'
+            wordpress: latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: wordpress_test
+          MYSQL_USER: wordpress
+          MYSQL_PASSWORD: wordpress
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin --protocol=tcp --host=127.0.0.1 --user=wordpress --password=wordpress status"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+
+      - name: Prepare Composer
+        id: composer
+        env:
+          ROOT_VERSION: ${{ inputs.composer-root-version }}
+        run: |
+          if [ -n "$ROOT_VERSION" ]; then
+            echo "COMPOSER_ROOT_VERSION=$ROOT_VERSION" >> "$GITHUB_ENV"
+          fi
+          echo "cache-dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer.outputs.cache-dir }}
+          key: composer-${{ runner.os }}-${{ github.job }}-${{ strategy.job-index }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - run: composer update --no-interaction --no-progress
+
+      - name: Locate themeplate
+        run: |
+          if [ -e vendor/bin/themeplate ]; then
+            echo "THEMEPLATE=vendor/bin/themeplate" >> "$GITHUB_ENV"
+          else
+            echo "THEMEPLATE=php bin/themeplate" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.package-json != ''
+        with:
+          node-version: lts/*
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: inputs.package-json != ''
+        with:
+          package_json_file: ${{ inputs.package-json }}
+
+      - env:
+          WP_VERSION: ${{ matrix.wordpress }}
+        run: $THEMEPLATE setup --db-host=127.0.0.1:3306 --db-name=wordpress_test --db-user=wordpress --db-pass=wordpress --db-creation=false --wp-version="$WP_VERSION"
+
+      - if: inputs.script != ''
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: bash "$SCRIPT"
+
+      - run: $THEMEPLATE test
+
+  test:
+    if: ${{ !inputs.wordpress }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        php:
+          - '8.2'
+          - '8.6'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: Prepare Composer
+        id: composer
+        env:
+          ROOT_VERSION: ${{ inputs.composer-root-version }}
+        run: |
+          if [ -n "$ROOT_VERSION" ]; then
+            echo "COMPOSER_ROOT_VERSION=$ROOT_VERSION" >> "$GITHUB_ENV"
+          fi
+          echo "cache-dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.composer.outputs.cache-dir }}
+          key: composer-${{ runner.os }}-${{ github.job }}-${{ strategy.job-index }}-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - run: composer update --no-interaction --no-progress
+
+      - name: Locate themeplate
+        run: |
+          if [ -e vendor/bin/themeplate ]; then
+            echo "THEMEPLATE=vendor/bin/themeplate" >> "$GITHUB_ENV"
+          else
+            echo "THEMEPLATE=php bin/themeplate" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.package-json != ''
+        with:
+          node-version: lts/*
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: inputs.package-json != ''
+        with:
+          package_json_file: ${{ inputs.package-json }}
+
+      - if: inputs.script != ''
+        env:
+          SCRIPT: ${{ inputs.script }}
+        run: bash "$SCRIPT"
+
+      - run: $THEMEPLATE test
+
+  aggregate:
+    if: always()
+    needs:
+      - static
+      - test-wordpress
+      - test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          WORDPRESS: ${{ inputs.wordpress }}
+          STATIC_RESULT: ${{ needs.static.result }}
+          WORDPRESS_RESULT: ${{ needs.test-wordpress.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          status=0
+
+          expect() {
+            if [ "$2" = "$3" ]; then
+              echo "$1: $2"
+            else
+              echo "::error::$1 is $2, expected $3"
+              status=1
+            fi
+          }
+
+          if [ "$WORDPRESS" = true ]; then
+            expect test-wordpress "$WORDPRESS_RESULT" success
+            expect test "$TEST_RESULT" skipped
+          else
+            expect test-wordpress "$WORDPRESS_RESULT" skipped
+            expect test "$TEST_RESULT" success
+          fi
+
+          expect static "$STATIC_RESULT" success
+
+          exit "$status"

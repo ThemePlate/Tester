@@ -43,23 +43,35 @@ elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
 elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 	WP_TESTS_TAG="tags/$WP_VERSION"
 else
-	# http serves a single offer, whereas https serves multiple. we only want one
-	download http://api.wordpress.org/core/version-check/1.7/ $TMPDIR/wp-latest.json
-	LATEST_VERSION=$(grep -o '"version":"[^"]*' $TMPDIR/wp-latest.json | sed 's/"version":"//')
+	download https://api.wordpress.org/core/version-check/1.7/ $TMPDIR/wp-latest.json
+	# the latest release is the one offer marked as the upgrade; the others are older branches
+	LATEST_VERSION=$(php -r '
+		$data   = json_decode( (string) file_get_contents( $argv[1] ), true );
+		$offers = array_filter(
+			(array) ( $data["offers"] ?? array() ),
+			function ( $offer ) {
+				return is_array( $offer ) && "upgrade" === ( $offer["response"] ?? null );
+			}
+		);
 
-	if [[ -z "$LATEST_VERSION" ]]; then
-		echo "Latest WordPress version could not be found"
-		exit 1
-	fi
+		if ( 1 !== count( $offers ) ) {
+			fwrite( STDERR, "Expected one upgrade offer from the WordPress version check, found " . count( $offers ) . PHP_EOL );
+			exit( 1 );
+		}
 
-	if [[ $LATEST_VERSION =~ ^[0-9]+\.[0-9]+\.0$ ]]; then
-		# version x.x.0 means the first release of the major version, so strip off the .0 and download version x.x
-		WP_TESTS_TAG="heads/${LATEST_VERSION%??}"
-	elif [[ $LATEST_VERSION =~ ^[0-9]+\.[0-9]+$ ]]; then
-		# version x.x (two-component, e.g. 7.0) is also a fresh major release -- use the branch
-		WP_TESTS_TAG="heads/$LATEST_VERSION"
-	else
+		echo (string) ( reset( $offers )["version"] ?? "" );
+	' "$TMPDIR/wp-latest.json") || exit 1
+
+	if [[ $LATEST_VERSION =~ ^([0-9]+\.[0-9]+)(\.0)?$ ]]; then
+		# a first release (x.y or x.y.0) ships as wordpress-x.y and is tagged x.y.0
+		LATEST_ARCHIVE="wordpress-${BASH_REMATCH[1]}"
+		WP_TESTS_TAG="tags/${BASH_REMATCH[1]}.0"
+	elif [[ $LATEST_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+		LATEST_ARCHIVE="wordpress-$LATEST_VERSION"
 		WP_TESTS_TAG="tags/$LATEST_VERSION"
+	else
+		echo "Invalid latest WordPress version: $LATEST_VERSION"
+		exit 1
 	fi
 fi
 set -ex
@@ -71,14 +83,12 @@ install_wp() {
 
 	mkdir -p $WP_CORE_DIR
 
-	local FORCE_DOWNLOAD='false'
 	local ARCHIVE_NAME=''
 	local DOWNLOAD_URL=''
 
 	if [[ $WP_VERSION == 'latest' ]]; then
-		FORCE_DOWNLOAD='true'
-		ARCHIVE_NAME='wordpress-latest'
-		DOWNLOAD_URL="https://wordpress.org/latest.tar.gz"
+		ARCHIVE_NAME="$LATEST_ARCHIVE"
+		DOWNLOAD_URL="https://wordpress.org/${ARCHIVE_NAME}.tar.gz"
 	elif [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
 		if [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+\.0$ ]]; then
 			# version x.x.0 means the first release of the major version, so strip off the .0 and download version x.x
@@ -103,15 +113,11 @@ install_wp() {
 		DOWNLOAD_URL="https://wordpress.org/${ARCHIVE_NAME}.tar.gz"
 	fi
 
-	if [[ 'true' == $FORCE_DOWNLOAD || ! -f ${TMPDIR}/${ARCHIVE_NAME}.tar.gz ]]; then
+	if [ ! -f ${TMPDIR}/${ARCHIVE_NAME}.tar.gz ]; then
 		download $DOWNLOAD_URL ${TMPDIR}/${ARCHIVE_NAME}.tar.gz
 	fi
 
 	tar --strip-components=1 -zxmf ${TMPDIR}/${ARCHIVE_NAME}.tar.gz -C $WP_CORE_DIR
-
-	if [ ! -f $WP_CORE_DIR/wp-content/db.php ]; then
-		download https://raw.github.com/markoheijnen/wp-mysqli/master/db.php $WP_CORE_DIR/wp-content/db.php
-	fi
 }
 
 install_test_suite() {

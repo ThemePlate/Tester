@@ -1,5 +1,7 @@
 # ThemePlate Tester
 
+Upgrading from 2.x? See [UPGRADE.md](UPGRADE.md).
+
 #### Available commands:
 | Name    | Description       |
 |---------|-------------------|
@@ -17,7 +19,7 @@
 {
 	"name": "my/package",
 	"require": {
-		"php": "^7.4|^8.2"
+		"php": "^8.2"
 	},
 	"require-dev": {
 		"themeplate/tester": "*"
