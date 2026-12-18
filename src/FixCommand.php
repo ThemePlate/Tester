@@ -17,6 +17,7 @@ use Symfony\Component\Process\Process;
 class FixCommand extends Command {
 
 	use RoutesToolOptions;
+	use UsesPhpcsRuleset;
 
 	// phpcs:disable WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase
 	/** @var string */
@@ -58,21 +59,13 @@ class FixCommand extends Command {
 	/** @return array<int, string> */
 	protected function create_process_arguments( InputInterface $input ): array {
 
-		$base   = DIRECTORY_SEPARATOR . 'phpcs.xml';
-		$config = dirname( __DIR__ ) . $base;
-
-		if ( file_exists( getcwd() . $base ) ) {
-			$config = getcwd() . $base;
-		}
-
-		$args = array(
-			'./vendor/bin/phpcbf',
-			'--standard=' . $config,
-			$input->getArgument( 'path' ),
-			...$input->getArgument( 'extra' ),
+		return $this->create_phpcs_arguments(
+			'phpcbf',
+			array(
+				$input->getArgument( 'path' ),
+				...$input->getArgument( 'extra' ),
+			)
 		);
-
-		return $args;
 
 	}
 
