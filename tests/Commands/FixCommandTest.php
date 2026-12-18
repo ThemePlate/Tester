@@ -16,6 +16,8 @@ use ThemePlate\Tester\FixCommand;
 use PHPUnit\Framework\TestCase;
 
 class FixCommandTest extends TestCase {
+	use TemporaryProject;
+
 	public function testExecute(): void {
 		$command = new FixCommand();
 		$tester  = new CommandTester( $command );
@@ -28,7 +30,7 @@ class FixCommandTest extends TestCase {
 	}
 
 
-	public function test_uses_ruleset_basepath(): void {
+	public function test_adds_no_basepath_with_a_project_ruleset(): void {
 
 		$command = new class() extends FixCommand {
 			/** @return array<int, string> */
@@ -40,7 +42,26 @@ class FixCommandTest extends TestCase {
 		};
 		$input   = new ArrayInput( array(), $command->getDefinition() );
 
-		$this->assertNotContains( '--basepath=', $command->get_process_arguments( $input ) );
+		$this->assertSame(
+			array( './vendor/bin/phpcbf', '--standard=' . getcwd() . '/phpcs.xml', '.' ),
+			$command->get_process_arguments( $input )
+		);
+
+	}
+
+
+	public function test_adds_basepath_after_forwarded_options_without_a_ruleset(): void {
+
+		$this->enter_project( array() );
+
+		$command = new class() extends FixCommand {
+			use CapturesProcessArguments;
+		};
+
+		$this->assertSame(
+			array( './vendor/bin/phpcbf', '--standard=' . dirname( __DIR__, 2 ) . '/phpcs.xml', 'src', '--basepath=', '--basepath=.' ),
+			$command->run_in_application( array( 'fix', 'src', '--', '--basepath=' ) )
+		);
 
 	}
 
@@ -53,6 +74,40 @@ class FixCommandTest extends TestCase {
 		$arguments = $command->run_in_application( array( 'fix', '--report=summary' ) );
 
 		$this->assertSame( array( '.', '--report=summary' ), array_slice( $arguments, 2 ) );
+
+	}
+
+
+	/** @return array<string, array{list<string>, string}> */
+	public function basepaths(): array {
+
+		return array(
+			'none given'     => array( array(), 'src/style.php' ),
+			'empty given'    => array( array( '--basepath=' ), '{project}/src/style.php' ),
+			'a folder given' => array( array( '--basepath=src' ), 'style.php' ),
+		);
+
+	}
+
+
+	/**
+	 * @dataProvider basepaths
+	 * @param list<string> $extra
+	 */
+	public function test_fixes_a_project_without_a_ruleset( array $extra, string $shown ): void {
+
+		$project = $this->enter_project( array( 'src/style.php' => "<?php\n\$x=1;\n" ) );
+		$tester  = new CommandTester( new FixCommand() );
+		$status  = $tester->execute(
+			array(
+				'path'  => 'src/style.php',
+				'extra' => $extra,
+			)
+		);
+
+		$this->assertSame( 0, $status, $tester->getDisplay() );
+		$this->assertStringEqualsFile( 'src/style.php', "<?php\n\$x = 1;\n" );
+		$this->assertMatchesRegularExpression( '/^' . preg_quote( str_replace( '{project}', $project, $shown ), '/' ) . ' +3 +0\r?$/m', $tester->getDisplay() );
 
 	}
 }

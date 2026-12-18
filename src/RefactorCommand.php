@@ -18,6 +18,8 @@ use Symfony\Component\Process\Process;
 
 class RefactorCommand extends Command {
 
+	use UsesPhpcsRuleset;
+
 	// phpcs:disable WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase
 	/** @var string */
 	protected static $defaultName = 'refactor';
@@ -211,11 +213,7 @@ class RefactorCommand extends Command {
 	 */
 	protected function create_fix_arguments( array $files ): array {
 
-		return array(
-			'./vendor/bin/phpcbf',
-			'--standard=' . $this->config_path( 'phpcs.xml' ),
-			...$files,
-		);
+		return $this->create_phpcs_arguments( 'phpcbf', $files );
 
 	}
 

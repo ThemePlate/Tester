@@ -17,6 +17,8 @@ use ThemePlate\Tester\RefactorCommand;
 use PHPUnit\Framework\TestCase;
 
 class RefactorCommandTest extends TestCase {
+	use TemporaryProject;
+
 	/**
 	 * @param list<string> $tokens
 	 * @return array<int, string>
@@ -204,45 +206,50 @@ class RefactorCommandTest extends TestCase {
 	}
 
 
-	public function test_refactors_a_project_to_a_fixed_point(): void {
+	/** @return array<string, array{bool}> */
+	public function project_rulesets(): array {
 
-		$tester_root = dirname( __DIR__, 2 );
-		$project     = sys_get_temp_dir() . '/themeplate-refactor-' . uniqid();
-		$changed     = "<?php\n\nclass Holder {\n\n\tprotected string \$name;\n\n\n\tpublic function __construct( string \$name ) {\n\n\t\t\$this->name = \$name;\n\n\t}\n}\n";
-		$untouched   = "<?php\n\n\$untouched=array( 1 );\n";
+		return array(
+			'own phpcs.xml' => array( true ),
+			'no phpcs.xml'  => array( false ),
+		);
 
-		mkdir( $project . '/src', 0777, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
-		symlink( $tester_root . '/vendor', $project . '/vendor' );
-		copy( $tester_root . '/phpcs.xml', $project . '/phpcs.xml' );
-		file_put_contents( $project . '/composer.json', '{"require":{"php":"^8.2"}}' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		file_put_contents( $project . '/src/changed.php', $changed ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		file_put_contents( $project . '/src/untouched.php', $untouched ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
-		chdir( $project );
+	}
 
-		try {
-			$statuses = array();
 
-			foreach ( array( array( '--dry-run' => true ), array(), array( '--dry-run' => true ), array() ) as $index => $input ) {
-				$statuses[] = ( new CommandTester( new RefactorCommand() ) )->execute( $input + array( 'extra' => array( '--clear-cache' ) ) );
+	/** @dataProvider project_rulesets */
+	public function test_refactors_a_project_to_a_fixed_point( bool $has_ruleset ): void {
 
-				if ( 0 === $index ) {
-					$this->assertStringEqualsFile( $project . '/src/changed.php', $changed );
-				}
-			}
+		$changed   = "<?php\n\nclass Holder {\n\n\tprotected string \$name;\n\n\n\tpublic function __construct( string \$name ) {\n\n\t\t\$this->name = \$name;\n\n\t}\n}\n";
+		$untouched = "<?php\n\n\$untouched=array( 1 );\n";
+		$project   = $this->enter_project(
+			array(
+				'composer.json'     => '{"require":{"php":"^8.2"}}',
+				'src/changed.php'   => $changed,
+				'src/untouched.php' => $untouched,
+			)
+		);
 
-			$lint = new Process( array( './vendor/bin/phpcs', '--standard=' . $project . '/phpcs.xml', 'src/changed.php' ) );
-
-			$this->assertSame( array( 2, 0, 0, 0 ), $statuses );
-			$this->assertStringNotEqualsFile( $project . '/src/changed.php', $changed );
-			$this->assertSame( 0, $lint->run(), $lint->getOutput() );
-			$this->assertStringEqualsFile( $project . '/src/untouched.php', $untouched );
-		} finally {
-			chdir( $tester_root );
-			unlink( $project . '/vendor' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-			array_map( unlink( ... ), array( $project . '/composer.json', $project . '/phpcs.xml', $project . '/src/changed.php', $project . '/src/untouched.php' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-			rmdir( $project . '/src' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
-			rmdir( $project ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+		if ( $has_ruleset ) {
+			copy( dirname( __DIR__, 2 ) . '/phpcs.xml', $project . '/phpcs.xml' );
 		}
+
+		$statuses = array();
+
+		foreach ( array( array( '--dry-run' => true ), array(), array( '--dry-run' => true ), array() ) as $index => $input ) {
+			$statuses[] = ( new CommandTester( new RefactorCommand() ) )->execute( $input + array( 'extra' => array( '--clear-cache' ) ) );
+
+			if ( 0 === $index ) {
+				$this->assertStringEqualsFile( $project . '/src/changed.php', $changed );
+			}
+		}
+
+		$lint = new Process( array( './vendor/bin/phpcs', '--standard=' . dirname( __DIR__, 2 ) . '/phpcs.xml', 'src/changed.php' ) );
+
+		$this->assertSame( array( 2, 0, 0, 0 ), $statuses );
+		$this->assertStringNotEqualsFile( $project . '/src/changed.php', $changed );
+		$this->assertSame( 0, $lint->run(), $lint->getOutput() );
+		$this->assertStringEqualsFile( $project . '/src/untouched.php', $untouched );
 
 	}
 
@@ -270,22 +277,15 @@ class RefactorCommandTest extends TestCase {
 	public function test_uses_tester_configs_when_the_project_has_none(): void {
 
 		$tester_root = dirname( __DIR__, 2 );
-		$project     = sys_get_temp_dir() . '/themeplate-refactor-' . uniqid();
 
-		mkdir( $project ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir
-		chdir( $project );
+		$this->enter_project( array() );
 
-		try {
-			$command = $this->command_with_results( array( array( 0, '{"totals":{"changed_files":1,"errors":0},"changed_files":["src/A.php"]}' ) ) );
+		$command = $this->command_with_results( array( array( 0, '{"totals":{"changed_files":1,"errors":0},"changed_files":["src/A.php"]}' ) ) );
 
-			( new CommandTester( $command ) )->execute( array() );
-		} finally {
-			chdir( $tester_root );
-			rmdir( $project ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
-		}
+		( new CommandTester( $command ) )->execute( array() );
 
 		$this->assertSame( $tester_root . '/rector.php', $command->calls[0][0][3] );
-		$this->assertSame( '--standard=' . $tester_root . '/phpcs.xml', $command->calls[1][0][1] );
+		$this->assertSame( array( './vendor/bin/phpcbf', '--standard=' . $tester_root . '/phpcs.xml', 'src/A.php', '--basepath=.' ), $command->calls[1][0] );
 
 	}
 
