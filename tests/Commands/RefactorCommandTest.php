@@ -81,12 +81,12 @@ class RefactorCommandTest extends TestCase {
 	public function phpcbf_statuses(): array {
 
 		return array(
-			'nothing to fix, lint passes' => array( 0, 0, 0 ),
-			'all fixed, lint passes'      => array( 1, 0, 0 ),
-			'nothing to fix, lint fails'  => array( 0, 1, 1 ),
-			'all fixed, lint fails'       => array( 1, 2, 1 ),
-			'some unfixable'              => array( 2, null, 1 ),
-			'phpcbf failed'               => array( 3, null, 1 ),
+			'nothing to fix, phpcs passes' => array( 0, 0, 0 ),
+			'all fixed, phpcs passes'      => array( 1, 0, 0 ),
+			'nothing to fix, phpcs fails'  => array( 0, 1, 1 ),
+			'all fixed, phpcs fails'       => array( 1, 2, 1 ),
+			'some unfixable'               => array( 2, null, 1 ),
+			'phpcbf failed'                => array( 3, null, 1 ),
 		);
 
 	}
@@ -319,6 +319,7 @@ class RefactorCommandTest extends TestCase {
 		$lint    = new Process( array( './vendor/bin/phpcs', '--standard=' . dirname( __DIR__, 2 ) . '/phpcs.xml', 'src/changed.php' ) );
 
 		$this->assertSame( 0, $again );
+		$this->assertStringContainsString( 'WERE FIXED IN 1 FILE', $display );
 		$this->assertStringNotEqualsFile( $project . '/src/changed.php', $changed );
 		$this->assertStringEqualsFile( $project . '/src/untouched.php', $untouched );
 		$this->assertStringNotContainsString( 'untouched.php', (string) strstr( $display, 'Rector changed' ) );
