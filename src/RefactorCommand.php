@@ -90,7 +90,20 @@ class RefactorCommand extends Command {
 
 		[ $status ] = $this->run_process( $this->create_fix_arguments( $files ), $output, false );
 
-		return $status < 2 ? Command::SUCCESS : Command::FAILURE;
+		if ( $status >= 2 ) {
+			return Command::FAILURE;
+		}
+
+		// phpcbf exits 0 or 1 also when violations it cannot fix remain, so only phpcs tells whether the changed files pass.
+		[ $status ] = $this->run_process( $this->create_phpcs_arguments( 'phpcs', $files ), $output, false );
+
+		if ( 0 !== $status ) {
+			$output->writeln( "<error>The changed files did not pass phpcs; see its report above. They keep Rector's and phpcbf's changes.</error>" );
+
+			return Command::FAILURE;
+		}
+
+		return Command::SUCCESS;
 
 	}
 

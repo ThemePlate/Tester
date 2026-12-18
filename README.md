@@ -70,7 +70,7 @@ public function test_isolated() {
 ### After `composer install`, run `./vendor/bin/themeplate setup`
 - Analyse `./vendor/bin/themeplate analyse`
 - Lint `./vendor/bin/themeplate lint`
-- Fix `./vendor/bin/themeplate fix`
+- Fix `./vendor/bin/themeplate fix`: exits with `0` also when violations phpcbf cannot fix remain, so run `lint` to check for them
 - Refactor `./vendor/bin/themeplate refactor` (see [Refactoring](#refactoring))
 - Test `./vendor/bin/themeplate test`
 
@@ -117,9 +117,10 @@ The command:
 - Passes the arguments after `--` to Rector, also with no path: `./vendor/bin/themeplate refactor -- --clear-cache`. Unlike `analyse`, `lint`, `fix` and `test`, it passes no option given before `--`. It sets Rector's `--dry-run` (`-n`), `--output-format` and `--config` (`-c`) itself, and fails when one of them is passed after `--`.
 - With `--dry-run`, shows Rector's diff and changes nothing. `-n` is not short for it: before `--`, `-n` is the console's `--no-interaction`, so `refactor -n` changes files. It exits with Rector's code: `0` when Rector proposes no change, `2` when it does, and `1` on errors. The diff is in Rector's style, before phpcbf.
 - Otherwise, lists the files Rector changed and any errors, then runs phpcbf on exactly those files, with the same `phpcs.xml` lookup as `fix`. `--no-fix` skips phpcbf.
-- Exits with Rector's code when Rector fails, and phpcbf does not run. When Rector succeeds but its output cannot be read, it shows that output, does not run phpcbf, and exits with `1`: Rector may already have changed files. Otherwise it exits as `fix` does.
+- When phpcbf exits `0` or `1`, checks exactly those files with phpcs, with the same `phpcs.xml` lookup and arguments as `lint`. When phpcs exits non-zero, as warnings make it do under Tester's `phpcs.xml`, it shows phpcs's report and an error line, then exits with `1`. The files keep Rector's and phpcbf's changes. The check counts every violation in them, also one that was there before the run.
+- Exits with Rector's code when Rector fails, and phpcbf does not run. When Rector succeeds but its output cannot be read, it shows that output, does not run phpcbf, and exits with `1`: Rector may already have changed files. Exits with `0` when Rector changed nothing, with `--no-fix`, and when the phpcs check passes; with `1` when phpcbf exits `2` or higher, and the check does not run.
 
-The command does not lint, analyse or test the result: run those after it, and a second `--dry-run` that exits `0` shows that Rector proposes nothing more.
+The command does not analyse or test the result, and it does not lint files Rector did not change: run those after it, and a second `--dry-run` that exits `0` shows that Rector proposes nothing more.
 
 #### Customizing the rule set
 `themeplate dump` does not copy `rector.php`. To change the rule set, add a `rector.php` to the project root that imports Tester's, so it keeps up with Tester's skip list:

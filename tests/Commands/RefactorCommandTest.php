@@ -19,6 +19,8 @@ use PHPUnit\Framework\TestCase;
 class RefactorCommandTest extends TestCase {
 	use TemporaryProject;
 
+	protected const CHECK_FAILED = "The changed files did not pass phpcs; see its report above. They keep Rector's and phpcbf's changes.";
+
 	/**
 	 * @param list<string> $tokens
 	 * @return array<int, string>
@@ -75,25 +77,32 @@ class RefactorCommandTest extends TestCase {
 	}
 
 
-	/** @return array<string, array{int, int}> */
+	/** @return array<string, array{int, ?int, int}> */
 	public function phpcbf_statuses(): array {
 
 		return array(
-			'nothing to fix' => array( 0, 0 ),
-			'all fixed'      => array( 1, 0 ),
-			'some unfixable' => array( 2, 1 ),
-			'phpcbf failed'  => array( 3, 1 ),
+			'nothing to fix, lint passes' => array( 0, 0, 0 ),
+			'all fixed, lint passes'      => array( 1, 0, 0 ),
+			'nothing to fix, lint fails'  => array( 0, 1, 1 ),
+			'all fixed, lint fails'       => array( 1, 2, 1 ),
+			'some unfixable'              => array( 2, null, 1 ),
+			'phpcbf failed'               => array( 3, null, 1 ),
 		);
 
 	}
 
 
 	/** @dataProvider phpcbf_statuses */
-	public function test_real_run_fixes_exactly_the_changed_files( int $phpcbf_status, int $expected ): void {
+	public function test_real_run_fixes_exactly_the_changed_files( int $phpcbf_status, ?int $phpcs_status, int $expected ): void {
 
-		$json = '{"totals":{"changed_files":2,"errors":0},"changed_files":["src/A.php","tests/B Test.php"]}';
+		$json    = '{"totals":{"changed_files":2,"errors":0},"changed_files":["src/A.php","tests/B Test.php"]}';
+		$results = array( array( 0, $json ), array( $phpcbf_status, '' ) );
 
-		[ $status, $display, $calls ] = $this->execute_with_results( array(), array( array( 0, $json ), array( $phpcbf_status, '' ) ) );
+		if ( null !== $phpcs_status ) {
+			$results[] = array( $phpcs_status, '' );
+		}
+
+		[ $status, $display, $calls ] = $this->execute_with_results( array(), $results );
 
 		$this->assertSame( $expected, $status );
 		$this->assertSame(
@@ -102,6 +111,24 @@ class RefactorCommandTest extends TestCase {
 		);
 		$this->assertStringContainsString( 'src/A.php', $display );
 		$this->assertStringContainsString( 'tests/B Test.php', $display );
+
+		if ( null === $phpcs_status ) {
+			$this->assertCount( 2, $calls );
+
+			return;
+		}
+
+		$this->assertCount( 3, $calls );
+		$this->assertSame(
+			array( array( './vendor/bin/phpcs', '--standard=' . getcwd() . '/phpcs.xml', 'src/A.php', 'tests/B Test.php' ), false ),
+			$calls[2]
+		);
+
+		if ( 0 === $phpcs_status ) {
+			$this->assertStringNotContainsString( self::CHECK_FAILED, $display );
+		} else {
+			$this->assertStringContainsString( self::CHECK_FAILED, $display );
+		}
 
 	}
 
@@ -254,6 +281,68 @@ class RefactorCommandTest extends TestCase {
 	}
 
 
+	/** @return array<string, array{bool, bool}> */
+	public function phpcs_checks(): array {
+
+		return array(
+			'own phpcs.xml, warning left' => array( true, true ),
+			'no phpcs.xml, warning left'  => array( false, true ),
+			'own phpcs.xml, clean'        => array( true, false ),
+			'no phpcs.xml, clean'         => array( false, false ),
+		);
+
+	}
+
+
+	/** @dataProvider phpcs_checks */
+	public function test_checks_the_changed_files_with_phpcs( bool $has_ruleset, bool $has_violation ): void {
+
+		$removal   = $has_violation ? "\n\n\tpublic function remove( string \$path ): void {\n\n\t\tunlink( \$path );\n\n\t}\n" : '';
+		$changed   = "<?php\n\nclass Holder {\n\n\tprotected string \$name;\n\n\n\tpublic function __construct( string \$name ) {\n\n\t\t\$this->name = \$name;\n\n\t}\n" . $removal . "}\n";
+		$untouched = "<?php\n\n\$untouched=array( 1 );\n";
+		$project   = $this->enter_project(
+			array(
+				'composer.json'     => '{"require":{"php":"^8.2"}}',
+				'src/changed.php'   => $changed,
+				'src/untouched.php' => $untouched,
+			)
+		);
+
+		if ( $has_ruleset ) {
+			copy( dirname( __DIR__, 2 ) . '/phpcs.xml', $project . '/phpcs.xml' );
+		}
+
+		$tester  = new CommandTester( new RefactorCommand() );
+		$status  = $tester->execute( array( 'extra' => array( '--clear-cache' ) ) );
+		$display = (string) preg_replace( '/\e\[[0-9;]*m/', '', $tester->getDisplay() );
+		$again   = ( new CommandTester( new RefactorCommand() ) )->execute( array( '--dry-run' => true ) );
+		$lint    = new Process( array( './vendor/bin/phpcs', '--standard=' . dirname( __DIR__, 2 ) . '/phpcs.xml', 'src/changed.php' ) );
+
+		$this->assertSame( 0, $again );
+		$this->assertStringNotEqualsFile( $project . '/src/changed.php', $changed );
+		$this->assertStringEqualsFile( $project . '/src/untouched.php', $untouched );
+		$this->assertStringNotContainsString( 'untouched.php', (string) strstr( $display, 'Rector changed' ) );
+
+		if ( ! $has_violation ) {
+			$this->assertSame( 0, $status, $display );
+			$this->assertStringNotContainsString( self::CHECK_FAILED, $display );
+			$this->assertSame( 0, $lint->run(), $lint->getOutput() );
+
+			return;
+		}
+
+		$this->assertSame( 1, $status, $display );
+		$this->assertStringContainsString( 'FOUND 0 ERRORS AND 1 WARNING AFFECTING 1 LINE', $display );
+		$this->assertStringContainsString( '(WordPress.WP.AlternativeFunctions.unlink_unlink)', $display );
+		$this->assertStringEndsWith( self::CHECK_FAILED . "\n", $display );
+		$this->assertLessThan( strpos( $display, self::CHECK_FAILED ), strpos( $display, 'unlink_unlink' ) );
+		$this->assertStringContainsString( "\t\tunlink( \$path );\n", (string) file_get_contents( $project . '/src/changed.php' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		// phpcs exits 1, not 2, when nothing it finds is fixable: phpcbf's fixes stayed in the file.
+		$this->assertSame( 1, $lint->run(), $lint->getOutput() );
+
+	}
+
+
 	public function test_forwards_rector_options_without_a_path(): void {
 
 		$this->assertSame(
@@ -286,6 +375,7 @@ class RefactorCommandTest extends TestCase {
 
 		$this->assertSame( $tester_root . '/rector.php', $command->calls[0][0][3] );
 		$this->assertSame( array( './vendor/bin/phpcbf', '--standard=' . $tester_root . '/phpcs.xml', 'src/A.php', '--basepath=.' ), $command->calls[1][0] );
+		$this->assertSame( array( './vendor/bin/phpcs', '--standard=' . $tester_root . '/phpcs.xml', 'src/A.php', '--basepath=.' ), $command->calls[2][0] );
 
 	}
 
