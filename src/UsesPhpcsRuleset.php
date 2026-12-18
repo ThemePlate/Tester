@@ -19,16 +19,16 @@ trait UsesPhpcsRuleset {
 	 */
 	protected function create_phpcs_arguments( string $tool, array $arguments ): array {
 
-		$base    = DIRECTORY_SEPARATOR . 'phpcs.xml';
-		$project = file_exists( getcwd() . $base );
+		$base        = DIRECTORY_SEPARATOR . 'phpcs.xml';
+		$has_ruleset = file_exists( getcwd() . $base );
 
 		$args = array(
 			'./vendor/bin/' . $tool,
-			'--standard=' . ( $project ? getcwd() : dirname( __DIR__ ) ) . $base,
+			'--standard=' . ( $has_ruleset ? getcwd() : dirname( __DIR__ ) ) . $base,
 			...$arguments,
 		);
 
-		if ( ! $project ) {
+		if ( ! $has_ruleset ) {
 			// Tester's ruleset sets its basepath from its own folder, so phpcbf would write the project's files there. PHP_CodeSniffer keeps the first basepath it reads, so one passed on by the user wins.
 			$args[] = '--basepath=.';
 		}

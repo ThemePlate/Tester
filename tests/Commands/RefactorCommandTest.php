@@ -12,7 +12,7 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
-use ThemePlate\Tester\LintCommand;
+use Symfony\Component\Process\Process;
 use ThemePlate\Tester\RefactorCommand;
 use PHPUnit\Framework\TestCase;
 
@@ -244,11 +244,11 @@ class RefactorCommandTest extends TestCase {
 			}
 		}
 
-		$lint = new CommandTester( new LintCommand() );
+		$lint = new Process( array( './vendor/bin/phpcs', '--standard=' . dirname( __DIR__, 2 ) . '/phpcs.xml', 'src/changed.php' ) );
 
 		$this->assertSame( array( 2, 0, 0, 0 ), $statuses );
 		$this->assertStringNotEqualsFile( $project . '/src/changed.php', $changed );
-		$this->assertSame( 0, $lint->execute( array( 'path' => 'src/changed.php' ) ), $lint->getDisplay() );
+		$this->assertSame( 0, $lint->run(), $lint->getOutput() );
 		$this->assertStringEqualsFile( $project . '/src/untouched.php', $untouched );
 
 	}
