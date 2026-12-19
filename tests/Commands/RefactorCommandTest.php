@@ -233,19 +233,20 @@ class RefactorCommandTest extends TestCase {
 	}
 
 
-	/** @return array<string, array{bool}> */
+	/** @return array<string, array{?string}> */
 	public function project_rulesets(): array {
 
 		return array(
-			'own phpcs.xml' => array( true ),
-			'no phpcs.xml'  => array( false ),
+			'own phpcs.xml'                 => array( (string) file_get_contents( dirname( __DIR__, 2 ) . '/phpcs.xml' ) ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			'no phpcs.xml'                  => array( null ),
+			'phpcs.xml including Tester\'s' => array( $this->rulesets_including_testers()['no basepath'][0] ),
 		);
 
 	}
 
 
 	/** @dataProvider project_rulesets */
-	public function test_refactors_a_project_to_a_fixed_point( bool $has_ruleset ): void {
+	public function test_refactors_a_project_to_a_fixed_point( ?string $ruleset ): void {
 
 		$changed   = "<?php\n\nclass Holder {\n\n\tprotected string \$name;\n\n\n\tpublic function __construct( string \$name ) {\n\n\t\t\$this->name = \$name;\n\n\t}\n}\n";
 		$untouched = "<?php\n\n\$untouched=array( 1 );\n";
@@ -254,12 +255,8 @@ class RefactorCommandTest extends TestCase {
 				'composer.json'     => '{"require":{"php":"^8.2"}}',
 				'src/changed.php'   => $changed,
 				'src/untouched.php' => $untouched,
-			)
+			) + ( null === $ruleset ? array() : array( 'phpcs.xml' => $ruleset ) )
 		);
-
-		if ( $has_ruleset ) {
-			copy( dirname( __DIR__, 2 ) . '/phpcs.xml', $project . '/phpcs.xml' );
-		}
 
 		$statuses = array();
 

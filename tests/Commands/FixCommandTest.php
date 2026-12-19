@@ -110,4 +110,23 @@ class FixCommandTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/^' . preg_quote( str_replace( '{project}', $project, $shown ), '/' ) . ' +3 +0\r?$/m', $tester->getDisplay() );
 
 	}
+
+
+	/** @dataProvider rulesets_including_testers */
+	public function test_fixes_a_project_whose_ruleset_includes_testers( string $ruleset, string $shown ): void {
+
+		$project = $this->enter_project(
+			array(
+				'phpcs.xml'     => $ruleset,
+				'src/style.php' => "<?php\n\$x=1;\n",
+			)
+		);
+		$tester  = new CommandTester( new FixCommand() );
+		$status  = $tester->execute( array( 'path' => 'src/style.php' ) );
+
+		$this->assertSame( 0, $status, $tester->getDisplay() );
+		$this->assertStringEqualsFile( 'src/style.php', "<?php\n\$x = 1;\n" );
+		$this->assertMatchesRegularExpression( '/^' . preg_quote( str_replace( '{project}', $project, $shown ), '/' ) . ' +3 +0\r?$/m', $tester->getDisplay() );
+
+	}
 }

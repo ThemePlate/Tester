@@ -76,6 +76,19 @@ public function test_isolated() {
 
 #### Dump the configs for customizations `./vendor/bin/themeplate dump`
 
+#### Including Tester's ruleset
+A project `phpcs.xml` can build on Tester's ruleset in place of a dumped copy. Tester's ruleset sets no basepath, so set your own:
+
+```xml
+<?xml version="1.0"?>
+<ruleset name="Project">
+	<arg name="basepath" value="." />
+	<rule ref="./vendor/themeplate/tester/phpcs.xml" />
+</ruleset>
+```
+
+The project's own `basepath` arg sets the paths that `lint`, `fix` and `refactor` show, before or after the `<rule ref>`. With none, the paths are absolute.
+
 #### Sample composer scripts
 ```json
 ...

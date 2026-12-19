@@ -76,7 +76,7 @@ class DumpCommand extends Command {
 				}
 			}
 
-			if ( copy( $source . $file, $destination . $file ) ) {
+			if ( $this->dump_file( $file, $source, $destination ) ) {
 				$output->writeln( 'Copied "' . $file . '"' );
 			} else {
 				$output->writeln( '<error>Could not copy "' . $file . '".</error>' );
@@ -85,6 +85,29 @@ class DumpCommand extends Command {
 		}
 
 		return $status;
+
+	}
+
+
+	/**
+	 * Copies a config. The copy of `phpcs.xml` gets the basepath arg that Tester's own ruleset leaves out: an included ruleset's basepath points at Tester's folder and overrides the project's.
+	 */
+	protected function dump_file( string $file, string $source, string $destination ): bool {
+
+		if ( 'phpcs.xml' !== $file ) {
+			return copy( $source . $file, $destination . $file );
+		}
+
+		$content = file_get_contents( $source . $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$anchor  = "</description>\n\n";
+
+		if ( false === $content || 1 !== substr_count( $content, $anchor ) ) {
+			return false;
+		}
+
+		$basepath = "\t<!-- Strip the file paths down to the relevant bit. -->\n\t<arg name=\"basepath\" value=\".\" />\n";
+
+		return false !== file_put_contents( $destination . $file, str_replace( $anchor, $anchor . $basepath, $content ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 
 	}
 
