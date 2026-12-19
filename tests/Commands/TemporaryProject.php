@@ -55,6 +55,26 @@ trait TemporaryProject {
 	}
 
 
+	/**
+	 * Project rulesets that include Tester's, with the path phpcs shows for `src/style.php` under each.
+	 *
+	 * @return array<string, array{string, string}>
+	 */
+	public function rulesets_including_testers(): array {
+
+		$include = '<rule ref="' . dirname( __DIR__, 2 ) . '/phpcs.xml" />';
+		$ruleset = static fn( string $rules ): string => '<?xml version="1.0"?><ruleset name="Project">' . $rules . '</ruleset>';
+
+		return array(
+			'no basepath'                => array( $ruleset( $include ), '{project}/src/style.php' ),
+			'basepath . before include'  => array( $ruleset( '<arg name="basepath" value="." />' . $include ), 'src/style.php' ),
+			'basepath . after include'   => array( $ruleset( $include . '<arg name="basepath" value="." />' ), 'src/style.php' ),
+			'basepath src after include' => array( $ruleset( $include . '<arg name="basepath" value="src" />' ), 'style.php' ),
+		);
+
+	}
+
+
 	/** @after */
 	public function leave_project(): void {
 

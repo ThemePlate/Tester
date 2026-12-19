@@ -29,7 +29,7 @@ trait UsesPhpcsRuleset {
 		);
 
 		if ( ! $has_ruleset ) {
-			// Tester's ruleset sets its basepath from its own folder, so phpcbf would write the project's files there. PHP_CodeSniffer keeps the first basepath it reads, so one passed on by the user wins.
+			// Tester's ruleset sets no basepath, so this keeps the paths shown relative to the project. PHP_CodeSniffer keeps the first basepath it reads, so one passed on by the user wins.
 			$args[] = '--basepath=.';
 		}
 

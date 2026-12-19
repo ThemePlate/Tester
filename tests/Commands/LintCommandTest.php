@@ -130,4 +130,19 @@ class LintCommandTest extends TestCase {
 		$this->assertSame( array( str_replace( '{project}', $project, $shown ) ), $this->reported_files( $extra ) );
 
 	}
+
+
+	/** @dataProvider rulesets_including_testers */
+	public function test_reports_paths_set_by_a_project_ruleset_including_testers( string $ruleset, string $shown ): void {
+
+		$project = $this->enter_project(
+			array(
+				'phpcs.xml'     => $ruleset,
+				'src/style.php' => "<?php\n\$x=1;\n",
+			)
+		);
+
+		$this->assertSame( array( str_replace( '{project}', $project, $shown ) ), $this->reported_files( array() ) );
+
+	}
 }
